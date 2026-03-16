@@ -1,0 +1,77 @@
+@page "/sms"
+@inject MessageService MessageService
+@rendermode InteractiveServer
+
+<PageTitle>Send SMS</PageTitle>
+
+<div class="container mt-4">
+    <h2>Send SMS</h2>
+    <p class="text-muted">Enqueues an SMS request to Service Bus. The SmsSender ACA Job processes it via ACS.</p>
+
+    <div class="card">
+        <div class="card-body">
+            <EditForm Model="@_model" OnValidSubmit="SendSms" FormName="sms-form">
+                <div class="mb-3">
+                    <label class="form-label">To (phone number)</label>
+                    <InputText @bind-Value="_model.To" class="form-control" placeholder="+1234567890" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Message</label>
+                    <InputTextArea @bind-Value="_model.Message" class="form-control" rows="3" />
+                </div>
+                <button type="submit" class="btn btn-primary" disabled="@_sending">
+                    @(_sending ? "Sending..." : "Send SMS")
+                </button>
+            </EditForm>
+
+            @if (_result is not null)
+            {
+                <div class="alert @(_success ? "alert-success" : "alert-danger") mt-3">
+                    @_result
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private SmsModel _model = new();
+    private bool _sending;
+    private string? _result;
+    private bool _success;
+
+    private async Task SendSms()
+    {
+        if (string.IsNullOrWhiteSpace(_model.To) || string.IsNullOrWhiteSpace(_model.Message))
+        {
+            _result = "Please provide 'To' and 'Message'.";
+            _success = false;
+            return;
+        }
+
+        _sending = true;
+        _result = null;
+        try
+        {
+            var messageId = await MessageService.SendSmsAsync(_model.To, _model.Message);
+            _result = $"SMS enqueued. Service Bus MessageId: {messageId}";
+            _success = true;
+            _model = new();
+        }
+        catch (Exception ex)
+        {
+            _result = $"Error: {ex.Message}";
+            _success = false;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private class SmsModel
+    {
+        public string To { get; set; } = "";
+        public string Message { get; set; } = "";
+    }
+}

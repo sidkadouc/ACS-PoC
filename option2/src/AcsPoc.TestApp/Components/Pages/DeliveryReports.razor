@@ -1,0 +1,86 @@
+@page "/delivery-reports"
+@inject DeliveryReportService ReportService
+@implements IDisposable
+@rendermode InteractiveServer
+
+<PageTitle>Delivery Reports</PageTitle>
+
+<div class="container mt-4">
+    <h2>Delivery Reports</h2>
+    <p class="text-muted">
+        Real-time delivery status events from ACS via Event Grid → Service Bus Topic → <code>blazor-app</code> subscription.
+    </p>
+
+    @if (!_reports.Any())
+    {
+        <div class="alert alert-info">
+            No delivery reports received yet. Send an email and wait for the ACS delivery report to arrive.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Time (UTC)</th>
+                        <th>Status</th>
+                        <th>Recipient</th>
+                        <th>Message ID</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in _reports)
+                    {
+                        <tr class="@StatusRowClass(r.Status)">
+                            <td>@r.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><span class="badge @StatusBadge(r.Status)">@r.Status</span></td>
+                            <td>@r.Recipient</td>
+                            <td class="text-truncate" style="max-width: 220px;" title="@r.MessageId">@r.MessageId</td>
+                            <td>@(r.DetailMessage ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <p class="text-muted small">@_reports.Count report(s) received. Updates in real-time via Blazor Server.</p>
+</div>
+
+@code {
+    private IReadOnlyList<DeliveryReport> _reports = [];
+
+    protected override void OnInitialized()
+    {
+        _reports = ReportService.GetReports();
+        ReportService.OnReportReceived += HandleNewReport;
+    }
+
+    private void HandleNewReport()
+    {
+        _reports = ReportService.GetReports();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private static string StatusBadge(string status) => status switch
+    {
+        "Delivered" => "bg-success",
+        "Failed" or "Bounced" => "bg-danger",
+        "Suppressed" or "FilteredSpam" or "Quarantined" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+
+    private static string StatusRowClass(string status) => status switch
+    {
+        "Failed" or "Bounced" => "table-danger",
+        "Suppressed" or "FilteredSpam" or "Quarantined" => "table-warning",
+        _ => ""
+    };
+
+    public void Dispose()
+    {
+        ReportService.OnReportReceived -= HandleNewReport;
+    }
+}

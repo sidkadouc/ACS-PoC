@@ -1,0 +1,14 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# Only subscription_id is required if you haven't set ARM_SUBSCRIPTION_ID env var.
+
+# subscription_id       = "00000000-0000-0000-0000-000000000000"
+resource_group_name   = "rg-acspoc"
+location              = "francecentral"
+prefix                = "acspoc"
+acs_data_location     = "Europe"
+custom_domain_name    = "mail.devandrun.com"
+email_sender_username = "DoNotReply"
+servicebus_sku        = "Standard"
+
+# SMS sender phone number (must be purchased in ACS portal first)
+# sms_sender_phone_number = "+18001234567"

@@ -1,0 +1,88 @@
+@page "/email"
+@inject MessageService MessageService
+@rendermode InteractiveServer
+
+<PageTitle>Send Email</PageTitle>
+
+<div class="container mt-4">
+    <h2>Send Email</h2>
+    <p class="text-muted">Enqueues an email request to Service Bus. The EmailSender ACA Job processes it via ACS.</p>
+
+    <div class="card">
+        <div class="card-body">
+            <EditForm Model="@_model" OnValidSubmit="SendEmail" FormName="email-form">
+                <div class="mb-3">
+                    <label class="form-label">To</label>
+                    <InputText @bind-Value="_model.To" class="form-control" placeholder="recipient@example.com" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Subject</label>
+                    <InputText @bind-Value="_model.Subject" class="form-control" placeholder="Email subject" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Body (plain text)</label>
+                    <InputTextArea @bind-Value="_model.Body" class="form-control" rows="3" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">HTML Body (optional)</label>
+                    <InputTextArea @bind-Value="_model.HtmlBody" class="form-control" rows="3" />
+                </div>
+                <button type="submit" class="btn btn-primary" disabled="@_sending">
+                    @(_sending ? "Sending..." : "Send Email")
+                </button>
+            </EditForm>
+
+            @if (_result is not null)
+            {
+                <div class="alert @(_success ? "alert-success" : "alert-danger") mt-3">
+                    @_result
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private EmailModel _model = new();
+    private bool _sending;
+    private string? _result;
+    private bool _success;
+
+    private async Task SendEmail()
+    {
+        if (string.IsNullOrWhiteSpace(_model.To) || string.IsNullOrWhiteSpace(_model.Subject))
+        {
+            _result = "Please provide 'To' and 'Subject'.";
+            _success = false;
+            return;
+        }
+
+        _sending = true;
+        _result = null;
+        try
+        {
+            var messageId = await MessageService.SendEmailAsync(
+                _model.To, _model.Subject, _model.Body, _model.HtmlBody);
+            _result = $"Email enqueued. Service Bus MessageId: {messageId}";
+            _success = true;
+            _model = new();
+        }
+        catch (Exception ex)
+        {
+            _result = $"Error: {ex.Message}";
+            _success = false;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private class EmailModel
+    {
+        public string To { get; set; } = "";
+        public string Subject { get; set; } = "";
+        public string? Body { get; set; }
+        public string? HtmlBody { get; set; }
+    }
+}

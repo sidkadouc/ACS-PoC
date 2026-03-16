@@ -1,0 +1,48 @@
+@page "/"
+
+<PageTitle>ACS PoC — Test App</PageTitle>
+
+<div class="container mt-4">
+    <h1>Azure Communication Services — PoC Test App</h1>
+    <p class="lead">Option 2: Service Bus-first architecture (async decoupled)</p>
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Send Email</h5>
+                    <p class="card-text">Queue email requests to Service Bus. Processed asynchronously by the EmailSender ACA Job via ACS.</p>
+                    <a href="/email" class="btn btn-primary">Send Email</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Send SMS</h5>
+                    <p class="card-text">Queue SMS requests to Service Bus. Processed asynchronously by the SmsSender ACA Job via ACS.</p>
+                    <a href="/sms" class="btn btn-primary">Send SMS</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Delivery Reports</h5>
+                    <p class="card-text">Real-time delivery status events from ACS via Event Grid and Service Bus Topic.</p>
+                    <a href="/delivery-reports" class="btn btn-outline-primary">View Reports</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header">Architecture</div>
+        <div class="card-body">
+            <pre class="mb-0">Blazor App  ──▶  SB Queue [email-outbound]  ──▶  ACA Job (EmailSender) ──▶  ACS Email
+Blazor App  ──▶  SB Queue [sms-outbound]    ──▶  ACA Job (SmsSender)   ──▶  ACS SMS
+ACS  ──▶  Event Grid  ──▶  SB Topic [acs-events]  ──▶  Subscription [blazor-app]     ──▶  This App (real-time)
+                                                   ──▶  Subscription [event-handler]  ──▶  ACA Job (logs/processes)</pre>
+        </div>
+    </div>
+</div>
